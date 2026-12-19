@@ -34,7 +34,6 @@ import java.util.List;
 @RequestMapping("/products")
 public class ProductController {
 
-    private final static String APP_CODE = "bb92ecf8b1a942d99ecfab8a2148025f";
 
     @Autowired
     private ProductService productService;
@@ -140,15 +139,13 @@ public class ProductController {
     }
 
     private QueryInfo queryIpAddress(String ip) {
-//        String host = "https://lxipaddr.market.alicloudapi.com";
-//        String path = "/iplocaltion/getName";
-//        String method = "GET";
-//        String appcode = "bb92ecf8b1a942d99ecfab8a2148025f";
-//        Map<String, String> headers = new HashMap<String, String>();
-//        //最后在header中的格式(中间是英文空格)为Authorization:APPCODE 83359fd73fe94948385f570e3c139105
-//        headers.put("Authorization", "APPCODE " + appcode);
-//        Map<String, String> querys = new HashMap<String, String>();
-//        querys.put("ip", ip);
+        String appCode = System.getenv("ALIYUN_IP_GEOLOCATION_APPCODE");
+        if (appCode == null || appCode.isBlank()) {
+            QueryInfo queryInfo = new QueryInfo();
+            queryInfo.setQueryTime(Timestamp.from(Instant.now()));
+            queryInfo.setIp(ip);
+            return queryInfo;
+        }
 
         OkHttpClient client = new OkHttpClient();
 
@@ -160,7 +157,7 @@ public class ProductController {
         Request request = new Request.Builder()
                 .url(url)
                 .get()
-                .addHeader("Authorization", "APPCODE " + APP_CODE)
+                .addHeader("Authorization", "APPCODE " + appCode)
                 .build();
 
         return requestAPI(client, request, ip);
@@ -168,7 +165,6 @@ public class ProductController {
 
     @NotNull
     private static QueryInfo requestAPI(OkHttpClient client, Request request, String ip) {
-        System.out.println("Address query request: " + request.toString());
         try (Response response = client.newCall(request).execute()) {
             if (!response.isSuccessful()) {
                 throw new IOException("Unexpected code " + response);
